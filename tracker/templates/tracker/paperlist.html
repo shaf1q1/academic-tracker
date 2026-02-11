@@ -1,0 +1,145 @@
+{% extends 'tracker/base.html' %}
+
+{% block content %}
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="opacity-75 small text-uppercase fw-bold mb-1">Total Library</h6>
+                    <h2 class="fw-bold mb-0">{{ stats.total }}</h2>
+                </div>
+                <div class="bg-white bg-opacity-25 rounded-3 p-2">
+                    <i class="bi bi-collection-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100" style="background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="opacity-75 small text-uppercase fw-bold mb-1">Queue</h6>
+                    <h2 class="fw-bold mb-0">{{ stats.to_read }}</h2>
+                </div>
+                <div class="bg-white bg-opacity-25 rounded-3 p-2">
+                    <i class="bi bi-bookmark-plus-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="opacity-75 small text-uppercase fw-bold mb-1">In Progress</h6>
+                    <h2 class="fw-bold mb-0">{{ stats.reading }}</h2>
+                </div>
+                <div class="bg-white bg-opacity-25 rounded-3 p-2">
+                    <i class="bi bi-book-half fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 p-3 h-100" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="opacity-75 small text-uppercase fw-bold mb-1">Mastered</h6>
+                    <h2 class="fw-bold mb-0">{{ stats.completed }}</h2>
+                </div>
+                <div class="bg-white bg-opacity-25 rounded-3 p-2">
+                    <i class="bi bi-check-circle-fill fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5 align-items-center">
+    <div class="col-lg-6">
+        <form method="GET" action="" class="input-group input-group-lg shadow-sm rounded-pill overflow-hidden">
+            <span class="input-group-text bg-white border-0 ps-4"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" name="q" class="form-control border-0 py-3" placeholder="Search titles, authors..." value="{{ query|default:'' }}">
+            <button class="btn btn-primary px-4 fw-bold" type="submit">Search</button>
+        </form>
+    </div>
+    <div class="col-lg-6 text-lg-end mt-3 mt-lg-0">
+        <div class="d-inline-flex gap-2 flex-wrap">
+            <a href="{% url 'paperlist' %}" class="btn rounded-pill px-4 {% if not active_category %}btn-dark shadow-sm{% else %}btn-outline-dark{% endif %}">All</a>
+            {% for cat in categories %}
+                <a href="?category={{ cat.id }}{% if query %}&q={{ query }}{% endif %}" 
+                   class="btn rounded-pill px-4 {% if active_category == cat.id|stringformat:'s' %}btn-primary shadow-sm{% else %}btn-outline-primary{% endif %}">
+                    {{ cat.name }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+{% for paper in papers %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 border-0 shadow-sm rounded-4 paper-card transition-hover">
+            <div class="card-body p-4 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <span class="badge rounded-pill px-3 py-2 
+                        {% if paper.status == 'COMPLETED' %}bg-success-subtle text-success border border-success
+                        {% elif paper.status == 'READING' %}bg-warning-subtle text-warning border border-warning
+                        {% else %}bg-secondary-subtle text-secondary border border-secondary{% endif %}">
+                        {{ paper.get_status_display }}
+                    </span>
+                    {% if paper.is_favorite %}
+                        <span class="text-warning fs-5"><i class="bi bi-star-fill"></i></span>
+                    {% endif %}
+                </div>
+
+                <h5 class="card-title fw-bold text-dark mb-2">{{ paper.title }}</h5>
+                <h6 class="text-muted small mb-3">By {{ paper.author }}</h6>
+                
+                {% if paper.category %}
+                <div class="mb-3">
+                    <span class="badge bg-light text-primary border border-primary-subtle rounded-pill fw-normal">#{{ paper.category.name }}</span>
+                </div>
+                {% endif %}
+
+                <p class="card-text text-muted small flex-grow-1">
+                    {{ paper.abstract|truncatewords:25 }}
+                </p>
+
+                <div class="mt-4 pt-3 border-top d-flex gap-2">
+                    <button class="btn btn-sm btn-primary rounded-pill px-3 flex-grow-1">Read Summary</button>
+                    {% if paper.pdf_file %}
+                        <a href="{{ paper.pdf_file.url }}" target="_blank" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                            <i class="bi bi-file-earmark-pdf"></i> PDF
+                        </a>
+                    {% else %}
+                        <button class="btn btn-sm btn-light border rounded-pill px-3 disabled" style="opacity: 0.5;">No PDF</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <div class="col-12 text-center py-5">
+        <div class="p-5 bg-white rounded-5 shadow-sm border">
+            <h1 class="display-1 text-muted opacity-25">📚</h1>
+            <p class="text-muted fs-5">Your research shelf is empty. Start adding papers in the <a href="/admin" class="fw-bold">Admin Panel</a>.</p>
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+<style>
+    .paper-card {
+        transition: all 0.3s cubic-bezier(.25,.8,.25,1);
+    }
+    .paper-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.1) !important;
+    }
+    .bg-success-subtle { background-color: #d1fae5; }
+    .bg-warning-subtle { background-color: #fef3c7; }
+    .bg-secondary-subtle { background-color: #f1f5f9; }
+</style>
+{% endblock %}
